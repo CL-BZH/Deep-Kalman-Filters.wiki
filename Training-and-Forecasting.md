@@ -28,6 +28,8 @@ averaged over the minibatch. Compared with $`-\hat{\mathcal{L}}`$, it omits the 
 * With $`\beta \neq 1`$ it is a weighted ($`\beta`$-VAE-style) objective.
 * With `loss_type='mse'` the decoder variance is dropped, so the reconstruction term is no longer a log-likelihood and the objective is no longer an ELBO.
 
+In the experiments, $`\beta`$ is raised linearly to 1 over the first 20 epochs and kept at 1 for the remaining 100 (`beta` and `beta_warmup_epochs` in `Config/training_conf.yaml`), so most of the training minimises $`-\hat{\mathcal{L}}`$ itself. This **warm-up** is a common practice for VAEs. With $`\beta = 1`$ from the first epoch, the loss often stayed on a plateau for tens of epochs, and in some runs for the whole training.
+
 ## Forecasting
 
 `predict` reconstructs the observed part of a sequence and then extends it:
@@ -40,7 +42,7 @@ averaged over the minibatch. Compared with $`-\hat{\mathcal{L}}`$, it omits the 
 Two consequences are worth keeping in mind when reading results:
 
 * **A forecast is one sampled path**, not the mean of the predictive distribution. Its error includes sampling noise. Averaging many paths, or reporting a probabilistic score, gives a fairer picture.
-* **Forecasting tests the transition model; reconstruction does not.** A flexible inference network can reproduce the observed part of a sequence (noise included) even if the transition model is poor. A reconstruction error equal to the noise level means the model copies its input; it says little about the learned dynamics.
+* **Forecasting tests the transition model; reconstruction does not.** A flexible inference network can reconstruct the observed part of a sequence well even if the transition model is poor. Compare the reconstruction error, measured against the clean signal, with the noise level: below it, the model denoises; at it, the model may simply be copying its input. Either way, it says little about the learned dynamics.
 
 ## Check your understanding
 
@@ -53,7 +55,7 @@ Because the regularisation term is an expectation over $`q_\phi(\mathbf{z}_{t-1}
 <details>
 <summary>2. The training loss decreases, the reconstruction is excellent, but forecasts are poor. What is the likely explanation?</summary>
 
-The inference network does the work: it passes each observation through the latent state, and the decoder reproduces it, while the transition model has not learned the dynamics. The vanilla DKF on sine waves behaves this way; the autoregressive variants (next page) were designed to address it.
+The inference network does the work: it passes each observation through the latent state, and the decoder reproduces it, while the transition model has not learned the dynamics. The vanilla DKF on sine waves shows a mild form of this: it reconstructs well, but its forecasts drift out of phase with the signal. The autoregressive variants (next page) were designed to address it.
 </details>
 
 ---

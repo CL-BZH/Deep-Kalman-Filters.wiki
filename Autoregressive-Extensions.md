@@ -2,7 +2,7 @@
 
 ## Motivation
 
-The vanilla DKF forecasts only through its transition $`p_\theta(\mathbf{z}_t \mid \mathbf{z}_{t-1})`$. Nothing forces that model to carry the information needed for long-range prediction, and on simple sine waves the forecasts quickly lose phase and amplitude. The **AR DKF** gives the dynamics direct access to the history of observations:
+The vanilla DKF forecasts only through its transition $`p_\theta(\mathbf{z}_t \mid \mathbf{z}_{t-1})`$. Nothing forces that model to carry the information needed for long-range prediction, and on simple sine waves its forecasts drift out of phase with the signal. The **AR DKF** gives the dynamics direct access to the history of observations:
 
 ```math
 p_\theta(\mathbf{z}_t \mid \mathbf{z}_{t-1}, \mathbf{x}_{0:t-1}),
@@ -57,16 +57,18 @@ The AR DKF, FAR DKF and BAR DKF share the same generative model above. They diff
 | FAR DKF | $`q_\phi(\mathbf{z}_t \mid \mathbf{z}_{t-1}, \mathbf{x}_{1:T})`$: backward RNN + forward RNN `q_f_rnn` | Yes |
 | BAR DKF | $`q_\phi(\mathbf{z}_t \mid \mathbf{z}_{t-1}, \mathbf{x}_{1:T})`$: one bidirectional RNN | Yes |
 
-With the AR DKF's inference network, the gap $`\mathrm{KL}(q_\phi \,\|\, p_\theta(\cdot \mid \mathbf{x}))`$ in the ELBO can never close, whatever the network's capacity. The **FAR DKF** is the principled inference model for this generative model; the BAR DKF is a more compact alternative with the same information.
+With the AR DKF's inference network, the gap $`\mathrm{KL}(q_\phi \,\|\, p_\theta(\cdot \mid \mathbf{x}))`$ in the ELBO cannot close in general, whatever the network's capacity. The **FAR DKF** is the principled inference model for this generative model; the BAR DKF is a more compact alternative with the same information.
 
 Note that the extra RNNs of FAR and BAR feed the **combiner** of the inference network. They do not change the transition model.
 
 ## What the experiments say, and what they do not
 
-* **Sine waves.** The AR DKF forecasts far better than the vanilla DKF: the prediction MSE is 0.876 against 0.0052 at $`f = 1`$, and 0.571 against 0.0094 at $`f = 2`$. Always predicting 0 would give 0.5, so the vanilla DKF does worse than that trivial predictor. The difference is large enough to be conclusive even with a single run.
-* **Lorenz attractor, forecasting.** Over four training runs per dataset, no variant forecasts consistently better than the others. The spread between runs of the *same* model is as large as the differences between models.
-* **Lorenz attractor, ELBO.** The theory predicts a **tighter ELBO** for the FAR and BAR DKF, since their inference networks match the posterior structure. On test data, the ELBO varies more between runs of the same model than between models. The estimated gap $`\mathcal{L}_{100} - \mathcal{L}`$ (page 6) is about the same for all three, 0.6–0.8 nats per time step. That estimate is only a lower bound, and it is still rising at $`K = 100`$, so it is too coarse to show the predicted difference.
-* **The ELBO is not forecasting accuracy.** Forecasting depends on the transition model, which all three variants share. On one dataset, the AR DKF had the worst mean ELBO but the best forecasts.
+Every experiment was trained four times. The models are trained on the ELBO, with the warm-up described on page 7.
+
+* **Sine waves.** The AR DKF forecasts better than the vanilla DKF in every run. The mean prediction MSE is 0.039 against 0.0041 at $`f = 1`$, and 0.023 against 0.0051 at $`f = 2`$. The vanilla DKF's forecasts oscillate at roughly the right frequency but drift out of phase with the signal. The AR DKF's forecasts stay in phase, and their error is below the noise level of the observations (0.006).
+* **Lorenz attractor, forecasting.** On two of the three datasets, the AR DKF has the lowest error in three runs out of four. On the third, whose test trajectory lies far from the training trajectory, all three variants forecast poorly and the BAR DKF is slightly ahead. The richer inference networks of the FAR and BAR DKF bring no consistent improvement in forecasting.
+* **Lorenz attractor, ELBO.** The theory predicts a **tighter ELBO** for the FAR and BAR DKF, since their inference networks match the posterior structure. On test data, the ELBOs of the three variants cannot be told apart on the first two datasets (about 2.1 nats per time step, with differences smaller than the spread between runs), and on the third the AR DKF has the highest. The estimated gap $`\mathcal{L}_{100} - \mathcal{L}`$ (page 6) does point in the predicted direction on the first two datasets: it is largest for the AR DKF on average (0.25 and 0.28 nats per time step, against 0.19 to 0.23 for the other two), and in six runs out of eight. But the margin is no larger than the spread between runs, the ordering does not hold on the third dataset, and the estimate is only a lower bound that is still rising at $`K = 100`$. This is weak evidence, not a confirmation.
+* **The ELBO is not forecasting accuracy.** Forecasting depends on the transition model, which all three variants share. On the third dataset, the AR DKF had the best ELBO in every run, yet the BAR DKF had slightly lower forecasting errors.
 
 The theoretical argument is sound; showing it empirically would take less run-to-run variability (fixed seeds, more runs) and much tighter estimates of $`\log p(\mathbf{x})`$.
 
