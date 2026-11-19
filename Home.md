@@ -18,7 +18,7 @@ A Kalman filter tracks a hidden state that evolves over time and emits a noisy o
 | 4 | [The posterior and the inference network](The-Posterior-and-the-Inference-Network) | Why the inference network looks at $`\mathbf{z}_{t-1}`$ and the *future* observations only |
 | 5 | [The sequential ELBO](The-Sequential-ELBO) | Where the "sum of KL divergences over time" comes from |
 | 6 | [Estimating the ELBO: hierarchical, not nested](Estimating-the-ELBO) | Why **one** sampled trajectory gives an unbiased estimate |
-| 7 | [Training and forecasting](Training-and-Forecasting) | The loss function as implemented, and why forecasting starts from the last latent state |
+| 7 | [Training and forecasting](Training-and-Forecasting) | How the ELBO estimator becomes code, line by line, and why forecasting starts from the last latent state |
 | 8 | [Autoregressive extensions](Autoregressive-Extensions) | What adding edges from past observations does to the posterior, and why the FAR DKF is the principled variant |
 
 Each page ends with a few questions to check your understanding, with answers you can unfold.
